@@ -19,3 +19,13 @@ jobs:
       uses: actions/checkout@v4
     - name: Test
       run: go test ./...
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    - name: Install the latest release without the GitHub API
+      run: |
+           mkdir -p "$RUNNER_TEMP/bin"
+           BINDIR="$RUNNER_TEMP/bin" sh installer.sh
+           test -x "$RUNNER_TEMP/bin/entry_point"
