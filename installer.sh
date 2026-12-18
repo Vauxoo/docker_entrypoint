@@ -13,22 +13,12 @@ get_arch() {
   echo ${arch}
 }
 
-download_url() {
-    api_url=$1
-    url_for=$2
-    wget -q -O- ${api_url}  | grep browser_download_url | grep ${url_for} | sed '/-/!{s/$/_/}' | sort -V | sed 's/_$//' | tail -n 1 |  awk '{print $2}' | tr -d '"' | tr -d ','
-}
-
-get_filename() {
-    api_url=$1
-    url_for=$2
-    wget -q -O- ${api_url}  | grep name | grep ${url_for} | sed '/-/!{s/$/_/}' | sort -V | sed 's/_$//' | tail -n 1 |  awk '{print $2}' |  tr -d '"' | tr -d ','
-}
-
-
+# The latest release is read from the redirect GitHub answers for /releases/latest
+# (to /releases/tag/<tag>), not from the REST API: the API allows 60 unauthenticated
+# calls per hour per address, and every image build behind the same address shares them.
 release_version() {
-    api_url=$1
-    wget -q -O- ${api_url}  | grep tag_name | sed '/-/!{s/$/_/}' | sort -V | sed 's/_$//' | tail -n 1 |  awk '{print $2}' |  tr -d '"' | tr -d ','
+    wget -q -S --spider "${REPO_URL}/releases/latest" 2>&1 \
+        | sed -n 's|^ *[Ll]ocation: .*/releases/tag/\([^[:space:]]*\).*$|\1|p' | tail -n 1
 }
 
 check_sha() {
@@ -45,16 +35,21 @@ check_sha() {
 BINARY=entry_point
 REPO=docker_entrypoint
 FORMAT=tar.gz
-BINDIR=/
+BINDIR=${BINDIR:-/}
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(get_arch)
-API_URL=https://api.github.com/repos/Vauxoo/${REPO}/releases
-URL=$(download_url ${API_URL} ${OS}_${ARCH})
-CHECKSUMS=$(download_url ${API_URL} checksums.txt)
+REPO_URL=https://github.com/Vauxoo/${REPO}
+TAG=$(release_version)
+if [ -z "${TAG}" ]; then
+    echo "could not read the latest release from ${REPO_URL}/releases/latest"
+    exit 1
+fi
+# goreleaser names the archive <project>_<version>_<os>_<arch>, the version being the tag without "v"
+FULLNAME=${BINARY}_${TAG#v}_${OS}_${ARCH}.${FORMAT}
+URL=${REPO_URL}/releases/download/${TAG}/${FULLNAME}
+CHECKSUMS=${REPO_URL}/releases/download/${TAG}/checksums.txt
 TEMP=$(mktemp -d)
 SUMSLOCAL=${TEMP}/checksums.txt
-TAG=$(release_version ${API_URL})
-FULLNAME=$(get_filename ${API_URL} ${OS}_${ARCH})
 
 
 download() {
