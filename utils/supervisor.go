@@ -1,12 +1,13 @@
 package utils
 
 import (
-	log "github.com/sirupsen/logrus"
-	"gopkg.in/ini.v1"
 	"io"
+	"log/slog"
 	"os"
 	"path"
 	"strings"
+
+	"gopkg.in/ini.v1"
 )
 
 // UpdateAutostart will look for all the services configuration in the supervisor conf.d directory and
@@ -25,7 +26,7 @@ func UpdateAutostart(autostart bool, confPath string) error {
 		if f.IsDir() || !strings.HasSuffix(f.Name(), ".conf") {
 			continue
 		}
-		log.Infof("Checking file: %s", f.Name())
+		slog.Info("Checking file", "file", f.Name())
 		cfgFile := path.Join(confPath, f.Name())
 		content, err := os.ReadFile(cfgFile)
 		if err != nil {
