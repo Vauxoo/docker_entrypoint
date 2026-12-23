@@ -1,7 +1,7 @@
 package utils
 
 import (
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 	"os"
 	"path"
 	"strings"
@@ -48,7 +48,7 @@ func appendFiles(odooConfig, filesPath string) error {
 		}
 	}
 	content := []byte(strings.Join(odooLines, "\n"))
-	log.Info("Saving Odoo config file content")
+	slog.Info("Saving Odoo config file content")
 	if err := os.WriteFile(odooConfig, content, 0644); err != nil {
 		return err
 	}

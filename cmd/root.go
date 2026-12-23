@@ -2,10 +2,11 @@ package cmd
 
 import (
 	"fmt"
-	easy "github.com/ruiztulio/logrus-easy-formatter"
-	log "github.com/sirupsen/logrus"
-	"github.com/spf13/cobra"
 	"os"
+
+	"github.com/spf13/cobra"
+
+	"entrypoint/pkg/logger"
 )
 
 // rootCmd represents the base command when called without any subcommands
@@ -18,13 +19,7 @@ will do the best to update the odoo configuration file with the env vars`,
 }
 
 func setup(_ *cobra.Command, _ []string) {
-	log.SetFormatter(&easy.Formatter{
-		TimestampFormat: "2006-01-02 15:04:05",
-		LogFormat:       "%time% %lvl% %msg%\n",
-	})
-	if os.Getenv("DEBUG_ENTRYPOINT") != "" {
-		log.SetLevel(log.DebugLevel)
-	}
+	logger.Setup(os.Getenv("DEBUG_ENTRYPOINT") != "")
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.

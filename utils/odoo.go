@@ -2,19 +2,18 @@ package utils
 
 import (
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
 	"golang.org/x/mod/semver"
 	"gopkg.in/ini.v1"
 )
 
 type envConverter func([]string) map[string]string
-
 
 // GetOdooUser is for future use, so far we do not plan to use other user that odoo to execute the instance
 func GetOdooUser() string {
@@ -131,7 +130,7 @@ func RunGit(repoPath string, args ...string) string {
 	gitArgs := append([]string{"--git-dir=" + filepath.Join(repoPath, ".git")}, args...)
 	out, err := exec.Command("git", gitArgs...).Output()
 	if err != nil {
-		log.Warningf("Cannot run 'git %s' on %s: %s", strings.Join(args, " "), repoPath, err)
+		slog.Warn("Cannot run git", "args", strings.Join(args, " "), "repo", repoPath, "error", err)
 		return ""
 	}
 	return strings.TrimSpace(string(out))
@@ -277,16 +276,16 @@ func SetDefaults(config *ini.File, version string) {
 // Odoo this func coordinates all the odoo configuration loading the config file, calling all the methods needed to
 // update the configuration
 func Odoo() error {
-	log.Info("Preparing the configuration")
+	slog.Info("Preparing the configuration")
 
 	if err := prepareFiles(); err != nil {
 		return err
 	}
 
-	log.Info("Setting up the config file")
+	slog.Info("Setting up the config file")
 	odooCfg, err := ini.Load(GetConfigFile())
 	if err != nil {
-		log.Errorf("Error loading Odoo config: %s", err.Error())
+		slog.Error("Error loading Odoo config", "error", err)
 		return err
 	}
 	fullEnv := os.Environ()
@@ -299,7 +298,7 @@ func Odoo() error {
 	if err != nil {
 		return err
 	}
-	log.Debugf("Instance type: %s", instanceType)
+	slog.Debug("Instance type", "type", instanceType)
 	UpdateSentry(odooCfg, instanceType)
 	SetDefaults(odooCfg, parseVersion(os.Getenv("VERSION")))
 	autostart := true
@@ -308,12 +307,12 @@ func Odoo() error {
 		if err != nil {
 			autostart = true
 		}
-		log.Debugf("Autostart: %v", autostart)
+		slog.Debug("Autostart", "value", autostart)
 	}
 	if err := UpdateAutostart(autostart, "/etc/supervisor/conf.d"); err != nil {
 		return err
 	}
-	log.Info("Saving new Odoo configuration")
+	slog.Info("Saving new Odoo configuration")
 	if err := UpdateOdooConfig(odooCfg); err != nil {
 		return err
 	}
@@ -354,9 +353,9 @@ func prepareFiles() error {
 	}
 
 	for _, c := range cmds {
-		log.Debugf("Running command: %s", c)
+		slog.Debug("Running command", "command", c)
 		if err := RunAndLogCmdAs(c, "", nil); err != nil {
-			log.Errorf("Error running command: %s", err.Error())
+			slog.Error("Error running command", "error", err)
 			return err
 		}
 	}
