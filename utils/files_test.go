@@ -1,8 +1,11 @@
 package utils
 
 import (
-	"github.com/stretchr/testify/assert"
+	"os"
+	"path/filepath"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestReadLines(t *testing.T) {
@@ -14,9 +17,14 @@ func TestReadLines(t *testing.T) {
 
 func TestAppendFiles(t *testing.T) {
 	expected := []string{"0", "1", "2", "3", "4", "5", "6"}
-	err := appendFiles("testdata/odoo_cfg", "testdata/odoo.d")
+	content, err := os.ReadFile("testdata/odoo_cfg")
 	assert.NoError(t, err)
-	res, err := readLines("testdata/odoo_cfg")
+	odooCfg := filepath.Join(t.TempDir(), "odoo_cfg")
+	assert.NoError(t, os.WriteFile(odooCfg, content, 0o600))
+
+	err = appendFiles(odooCfg, "testdata/odoo.d")
+	assert.NoError(t, err)
+	res, err := readLines(odooCfg)
 	assert.NoError(t, err)
 	assert.Equal(t, expected, res)
 }
