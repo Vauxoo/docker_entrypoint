@@ -1,7 +1,7 @@
 package utils
 
 import (
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 	"os"
 	"os/exec"
 	"os/user"
@@ -65,16 +65,16 @@ func RunAndLogCmdAs(cmd string, userName string, env []string) error {
 
 	cmdS.Stdout = os.Stdout
 	cmdS.Stderr = os.Stdout
-	log.Debugf("Starting command: %s", cmd)
+	slog.Debug("Starting command", "command", cmd)
 	err = cmdS.Start()
 	if err != nil {
-		log.Errorf("Error starting the command: %s", err.Error())
+		slog.Error("Error starting the command", "error", err)
 		return err
 	}
 
 	err = cmdS.Wait()
 	if err != nil {
-		log.Errorf("Error running the command: %s", err.Error())
+		slog.Error("Error running the command", "error", err)
 		return err
 	}
 	return nil
